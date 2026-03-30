@@ -1,0 +1,7 @@
+{
+  "name": "the-wall-3",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
