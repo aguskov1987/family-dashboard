@@ -1,0 +1,29 @@
+.day-events {
+    width: 0%;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.event-details {
+    width: 0%;
+    opacity: 0;
+    background-color: #1e1e1e;
+}
+
+.event-list-empty {
+    color: #e4e4e4;
+    font-style: italic;
+    padding: 16px;
+    font-size: 20px;
+}
+
+.events-controls {
+    padding-bottom: 40px;
+}
+
+.events-controls > ion-button {
+    margin: 20px;
+}

@@ -1,0 +1,31 @@
+$cell-size: 120px;
+$corner-radius: 10px;
+$gap: 10px;
+$padding: 10px;
+
+.day-cell {
+    padding: $padding;
+    border: 1px solid #ebc272;
+    border-radius: $corner-radius;
+    height: $cell-size;
+    margin-bottom: $gap;
+    margin-right: $gap;
+    font-size: small;
+    box-shadow: 0px 5px 15px #2f220a;
+}
+
+.today {
+    background-color: #424242;
+}
+
+.day-cell span {
+    font-weight: 600;
+    font-size: medium;
+}
+
+.event-indicators {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+}

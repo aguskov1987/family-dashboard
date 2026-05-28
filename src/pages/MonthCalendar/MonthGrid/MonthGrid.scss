@@ -1,0 +1,36 @@
+.month-calendar {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #1a1b1e;
+}
+
+.month-calendar__weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.month-calendar__weekday {
+    text-align: center;
+    font-weight: 600;
+    padding: 8px 0;
+}
+
+.month-calendar__grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: 8px;
+    flex: 1;
+}
+
+.month-calendar__cell {
+    min-height: 100px;
+}
+
+.month-calendar__cell.other-month {
+    opacity: 0.25;
+}

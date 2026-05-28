@@ -1,0 +1,131 @@
+.home-page {
+    --background: #111214;
+    color: #f5f7fa;
+}
+
+.dashboard-shell {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: minmax(280px, 1.2fr) minmax(280px, 1.1fr) 72px;
+    grid-template-rows: 120px minmax(0, 1fr);
+    grid-template-areas:
+        "date weather nav"
+        "schedule weather nav";
+    gap: 10px;
+    background: #1a1b1e;
+}
+
+.panel {
+    background: #18191c;
+    border: 1px solid #ebc272;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.date-time-panel {
+    grid-area: date;
+}
+
+.weather-panel {
+    grid-area: weather;
+}
+
+.schedule-panel {
+    grid-area: schedule;
+}
+
+.nav-panel {
+    grid-area: nav;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px;
+}
+
+.panel-title {
+    margin: 0;
+    padding: 18px 28px 8px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #f6f2e8;
+}
+
+.panel-body {
+    padding: 10px 20px 10px;
+}
+
+.time-display {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 600;
+    color: white;
+}
+
+.date-display {
+    margin-top: 10px;
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    color: #cfd3da;
+}
+
+.schedule-items {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.schedule-item {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(224, 168, 0, 0.28);
+    border-radius: 5px;
+}
+
+.schedule-time {
+    font-size: 1.1rem;
+    color: #ffd369;
+}
+
+.schedule-text {
+    font-size: 1.15rem;
+    color: #f5f7fa;
+}
+
+.nav-button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid #e0a800;
+    border-radius: 5px;
+    background: transparent;
+    color: #f5f7fa;
+    display: grid;
+    place-items: center;
+    font-size: 1.4rem;
+}
+
+.nav-button-active {
+    background: rgba(224, 168, 0, 0.12);
+}
+
+@media (max-width: 900px) {
+    .dashboard-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto 84px;
+        grid-template-areas:
+            "date"
+            "weather"
+            "schedule"
+            "nav";
+    }
+
+    .nav-panel {
+        flex-direction: row;
+        justify-content: center;
+    }
+}
