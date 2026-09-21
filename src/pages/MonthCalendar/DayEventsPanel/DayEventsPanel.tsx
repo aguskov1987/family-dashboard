@@ -32,6 +32,7 @@ const DayEventsPanel = ({
                         key={event.id}
                         eventDetails={event}
                         onClick={handleEventClick}
+                        size="medium"
                     />
                 ))}
             </div>

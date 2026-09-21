@@ -6,7 +6,6 @@ import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import {} from "@capacitor/filesystem";
 import { CalendarEvent, FamilyMember } from "../../models/CalendarEvent";
 import { getStorage } from "../../storage/EventStorage";
-import { createEventId } from "../../storage/StorageLocal";
 import { CalendarCell, PageState } from "./Types";
 import MonthGrid from "./MonthGrid/MonthGrid";
 import DayEventsPanel from "./DayEventsPanel/DayEventsPanel";
@@ -214,6 +213,8 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
             notes: "",
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
+            state: "future",
+            repeats: [],
         };
         setEditedEvent(newEvent);
     };
@@ -334,11 +335,6 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
             return;
         }
 
-        // if it's a new event, generate an id
-        if (!editedEvent.id) {
-            editedEvent.id = createEventId();
-        }
-
         // save event to storage
         getStorage().then((storage) => {
             storage.upsertEvent(editedEvent).then(() => {
@@ -357,7 +353,35 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
         });
     }
 
-    async function goToNextMonth(): Promise<void> {
+    async function deleteEventHandler(deleteRepeats: boolean): Promise<void> {
+        await Haptics.impact({ style: ImpactStyle.Medium });
+
+        if (!editedEvent) return;
+
+        getStorage().then((storage) => {
+            storage
+                .deleteEvent(
+                    new Date(editedEvent.date).getFullYear(),
+                    editedEvent.id,
+                    deleteRepeats,
+                )
+                .then(() => {
+                    // refresh events list
+                    if (selectedDay) {
+                        storage
+                            .getEventsForDate(selectedDay.toISOString())
+                            .then((events) => {
+                                setDayEvents(events);
+                                cancelNewEventHandler(); // go back to event list view
+                            });
+                    } else {
+                        cancelNewEventHandler(); // go back to event list view
+                    }
+                });
+        });
+    }
+
+    async function goToPreviousMonth(): Promise<void> {
         await Haptics.impact({ style: ImpactStyle.Medium });
 
         if (month === 0) {
@@ -367,7 +391,7 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
         }
     }
 
-    async function goToPreviousMonth(): Promise<void> {
+    async function goToNextMonth(): Promise<void> {
         await Haptics.impact({ style: ImpactStyle.Medium });
 
         if (month === 11) {
@@ -390,7 +414,7 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                         </IonButton>
                         <IonButton
                             color="light"
-                            onClick={goToNextMonth}
+                            onClick={goToPreviousMonth}
                             disabled={pageState !== PageState.MONTH_VIEW}
                         >
                             Previous Month
@@ -403,7 +427,7 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                         </div>
                         <IonButton
                             color="light"
-                            onClick={goToPreviousMonth}
+                            onClick={goToNextMonth}
                             disabled={pageState !== PageState.MONTH_VIEW}
                         >
                             Next Month
@@ -429,8 +453,14 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                             prev ? { ...prev, familyMembers: members } : prev,
                         )
                     }
+                    onRepeatsChange={(dates) =>
+                        setEditedEvent((prev) =>
+                            prev ? { ...prev, repeats: dates } : prev,
+                        )
+                    }
                     onSave={handleSaveEvent}
                     onCancel={cancelNewEventHandler}
+                    onDelete={deleteEventHandler}
                 />
             </div>
         </IonPage>

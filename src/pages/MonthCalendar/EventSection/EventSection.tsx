@@ -5,7 +5,8 @@ import { CalendarEvent } from "../../../models/CalendarEvent";
 const EventSection: FC<{
     eventDetails: CalendarEvent;
     onClick: (calendarEvent: CalendarEvent) => void;
-}> = ({ eventDetails, onClick }) => {
+    size: "small" | "medium" | "large";
+}> = ({ eventDetails, onClick, size }) => {
     function buildBackground(
         eventDetails: CalendarEvent,
     ): import("csstype").Property.Background<string | number> | undefined {
@@ -58,18 +59,32 @@ const EventSection: FC<{
     return (
         <div
             className="event-section"
-            style={{ background: buildBackground(eventDetails) }}
+            style={{
+                background: buildBackground(eventDetails),
+                opacity: eventDetails.state === "past" ? 0.2 : 1,
+            }}
             onTouchStart={() => onClick(eventDetails)}
             onClick={() => onClick(eventDetails)}
         >
-            <div className="event-section-time">
+            <div
+                className="event-section-time"
+                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
+            >
                 {formatTime(eventDetails.startTime)} -{" "}
                 {formatTime(eventDetails.endTime)} |{" "}
                 {formatNames(eventDetails.familyMembers)}
             </div>
-            <hr />
-            <div className="event-section-title">{eventDetails.title}</div>
-            <div className="event-section-description">
+            {size === "medium" && <hr />}
+            <div
+                className="event-section-title"
+                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
+            >
+                {eventDetails.title}
+            </div>
+            <div
+                className="event-section-description"
+                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
+            >
                 {eventDetails.notes}
             </div>
         </div>

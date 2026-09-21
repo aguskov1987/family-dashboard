@@ -20,6 +20,7 @@ const CalendarDaySection: FC<{
             <div className="event-indicators">
                 {eventDetails.map((d) => (
                     <IonBadge
+                        key={d.id}
                         style={{
                             backgroundColor:
                                 (d.familyMembers &&

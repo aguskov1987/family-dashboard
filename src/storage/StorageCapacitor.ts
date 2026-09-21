@@ -2,6 +2,7 @@ import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { CalendarEvent } from "../models/CalendarEvent";
 import { YearEventsFile } from "../models/EventsFile";
 import { EventStorage } from "../models/IEventStorage";
+import { createUniqueId } from "./StorageLocal";
 
 const BASE_FOLDER = "calendar";
 
@@ -93,7 +94,19 @@ export const CapacitorEventStorage: EventStorage = {
     async getEventsForDate(date) {
         const year = getYearFromDate(date);
         const file = await readYear(year);
-        return file.events.filter((e) => e.date === date);
+        let events = file.events.filter((e) => e.date === date);
+
+        // load the repeats of the events if any contain the series id
+        events.forEach((event) => {
+            if (event.seriesId) {
+                const repeats = file.events.filter(
+                    (e) => e.seriesId === event.seriesId && e.id !== event.id,
+                );
+                event.repeats = repeats.map((e) => e.date);
+            }
+        });
+
+        return events;
     },
 
     async getEventById(year, id) {
@@ -102,6 +115,10 @@ export const CapacitorEventStorage: EventStorage = {
     },
 
     async upsertEvent(event) {
+        // if it's a new event, generate an id
+        if (!event.id) {
+            event.id = createUniqueId();
+        }
         const year = getYearFromDate(event.date);
         const file = await readYear(year);
 
@@ -115,22 +132,82 @@ export const CapacitorEventStorage: EventStorage = {
         };
 
         if (index >= 0) {
+            // update existing event
             file.events[index] = updated;
+            if (updated.seriesId) {
+                // if the event has repeats, remove and re-add all repeats of the event
+                file.events = file.events.filter(
+                    (e) =>
+                        e.seriesId !== updated.seriesId || e.id === updated.id,
+                );
+
+                for (const repeatDate of event.repeats) {
+                    let repeat = {
+                        ...event,
+                        date: repeatDate,
+                        id: createUniqueId(),
+                        seriesId: updated.seriesId,
+                    };
+                    file.events.push(repeat);
+                }
+            }
         } else {
+            // insert new event
+            if (updated.repeats.length > 0) {
+                updated.seriesId = createUniqueId();
+            }
             file.events.push(updated);
+
+            // also insert the repeats of the event
+            for (const repeatDate of event.repeats) {
+                let repeat = {
+                    ...event,
+                    date: repeatDate,
+                    id: createUniqueId(),
+                    seriesId: updated.seriesId,
+                };
+                file.events.push(repeat);
+            }
         }
 
         await writeYear(file);
         return updated;
     },
 
-    async deleteEvent(year, id) {
+    async deleteEvent(year, id, deleteRepeats) {
         const file = await readYear(year);
         const before = file.events.length;
 
-        file.events = file.events.filter((e) => e.id !== id);
+        if (deleteRepeats) {
+            const event = file.events.find((e) => e.id === id);
+            if (event && event.seriesId) {
+                file.events = file.events.filter(
+                    (e) => e.seriesId !== event.seriesId || e.id === id,
+                );
+            }
+        } else {
+            file.events = file.events.filter((e) => e.id !== id);
+        }
 
         await writeYear(file);
         return file.events.length !== before;
+    },
+
+    async getEventsForDateRange(startDate: string, endDate: string) {
+        const startYear = getYearFromDate(startDate);
+        const endYear = getYearFromDate(endDate);
+
+        let events: CalendarEvent[] = [];
+
+        for (let year = startYear; year <= endYear; year++) {
+            const file = await readYear(year);
+            events = events.concat(
+                file.events.filter(
+                    (e) => e.date >= startDate && e.date <= endDate,
+                ),
+            );
+        }
+
+        return events.sort(compareEvents);
     },
 };

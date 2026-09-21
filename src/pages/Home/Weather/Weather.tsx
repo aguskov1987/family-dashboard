@@ -4,6 +4,7 @@ import { WeatherState } from "../../MonthCalendar/Types";
 import WeatherCard from "./WeatherCard/WeatherCard";
 
 const forecastHours = [2, 4, 6, 8];
+const refreshInteral = 15;
 
 type ForecastItem = {
     hour: number;
@@ -147,8 +148,26 @@ const Weather: FC = () => {
 
         loadWeather();
 
+        const interval = window.setInterval(
+            loadWeather,
+            refreshInteral * 60 * 1000,
+        );
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                loadWeather();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
         return () => {
             cancelled = true;
+            window.clearInterval(interval);
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibilityChange,
+            );
         };
     }, []);
 
@@ -184,7 +203,7 @@ const Weather: FC = () => {
                 {forecast.map((item) => (
                     <WeatherCard
                         key={item.hour}
-                        hour={item.hour}
+                        hour={item.hour < 24 ? item.hour : item.hour - 24}
                         weather={item.weather}
                         size="small"
                     />
