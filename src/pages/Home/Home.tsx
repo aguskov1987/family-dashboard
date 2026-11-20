@@ -1,4 +1,4 @@
-import { IonContent, IonIcon, IonPage } from "@ionic/react";
+import { IonButton, IonContent, IonIcon, IonPage } from "@ionic/react";
 import { calendarOutline, homeOutline, gridOutline } from "ionicons/icons";
 import "./Home.scss";
 import { useIonRouter } from "@ionic/react";
@@ -51,10 +51,10 @@ const HomePage: React.FC = () => {
             setDayEvents((events) =>
                 events.map((event) => ({
                     ...event,
-                    state:
-                        event.endTime && now > new Date(event.endTime)
-                            ? "past"
-                            : "future",
+                    // state:
+                    //     event.endTime && now > new Date(event.endTime)
+                    //         ? "past"
+                    //         : "future",
                 })),
             );
         }, 1000);
@@ -67,7 +67,7 @@ const HomePage: React.FC = () => {
         getStorage().then((storage) => {
             let today = new Date();
             today.setHours(0, 0, 0, 0);
-            storage.getEventsForDate(today.toISOString()).then((events) => {
+            storage.getEventsForDate(today).then((events) => {
                 if (ignore) return;
                 setDayEvents(events);
             });
@@ -112,7 +112,6 @@ const HomePage: React.FC = () => {
                                     key={event.id}
                                     eventDetails={event}
                                     onClick={() => {}}
-                                    size="medium"
                                 />
                             ))}
                         </div>
@@ -122,30 +121,27 @@ const HomePage: React.FC = () => {
                         className="panel nav-panel"
                         aria-label="Navigation and controls"
                     >
-                        <button
-                            className="nav-button nav-button-active"
-                            type="button"
-                            aria-label="Home"
+                        <IonButton
+                            size="small"
+                            color="warning"
                             onClick={goToHome}
                         >
-                            <IonIcon icon={homeOutline} />
-                        </button>
-                        <button
-                            className="nav-button"
-                            type="button"
-                            aria-label="Calendar"
+                            <IonIcon slot="icon-only" md={homeOutline} />
+                        </IonButton>
+                        <IonButton
+                            size="small"
+                            color="warning"
                             onClick={goToCalendar}
                         >
-                            <IonIcon icon={calendarOutline} />
-                        </button>
-                        <button
-                            className="nav-button"
-                            type="button"
-                            aria-label="Week"
+                            <IonIcon slot="icon-only" md={calendarOutline} />
+                        </IonButton>
+                        <IonButton
+                            size="small"
+                            color="warning"
                             onClick={goToWeek}
                         >
-                            <IonIcon icon={gridOutline} />
-                        </button>
+                            <IonIcon slot="icon-only" md={gridOutline} />
+                        </IonButton>
                     </aside>
                 </div>
             </IonContent>

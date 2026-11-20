@@ -1,16 +1,23 @@
 .event-section {
     border: 1px solid #ccc;
-    padding: 10px;
-    margin: 10px;
+    padding: 3px;
+    margin: 3px;
     border-radius: 5px;
     color: black;
 }
 
+.event-section-time {
+    font-weight: bold;
+    font-size: 0.8rem;
+}
+
 .event-section-title {
     font-weight: bold;
+    font-size: 0.8rem;
 }
 
 .event-section-description {
     font-style: italic;
     margin-top: 10px;
+    font-size: 0.8rem;
 }

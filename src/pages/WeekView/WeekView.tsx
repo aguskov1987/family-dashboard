@@ -19,15 +19,10 @@ const WeekView: React.FC = () => {
         let ignore = false;
         getStorage().then((storage) => {
             const dates = getDatesOfWeek(Number(weekNumber), Number(year));
-            storage
-                .getEventsForDateRange(
-                    dates[0].toISOString().split("T")[0],
-                    dates[6].toISOString().split("T")[0],
-                )
-                .then((events) => {
-                    if (ignore) return;
-                    setWeekEvents(events);
-                });
+            storage.getEventsForDateRange(dates[0], dates[6]).then((events) => {
+                if (ignore) return;
+                setWeekEvents(events);
+            });
         });
     }, []);
 
@@ -89,18 +84,27 @@ const WeekView: React.FC = () => {
                 <div className="week-view-container">
                     <div className="week-view-header">
                         <IonButton
+                            size="small"
                             color="warning"
                             onClick={() => (window.location.href = "/home")}
                         >
                             <IonIcon slot="icon-only" md={homeOutline} />
                         </IonButton>
-                        <IonButton color="light" onClick={goToPreviousWeek}>
+                        <IonButton
+                            size="small"
+                            color="light"
+                            onClick={goToPreviousWeek}
+                        >
                             Previous Week
                         </IonButton>
                         <div className="header-title">
                             Week {weekNumber} of {year}
                         </div>
-                        <IonButton color="light" onClick={goToNextWeek}>
+                        <IonButton
+                            size="small"
+                            color="light"
+                            onClick={goToNextWeek}
+                        >
                             Next Week
                         </IonButton>
                     </div>
@@ -117,7 +121,7 @@ const WeekView: React.FC = () => {
                             >
                                 <div className="day-header">
                                     {date.toLocaleDateString("en-US", {
-                                        weekday: "long",
+                                        weekday: "short",
                                         month: "short",
                                         day: "numeric",
                                     })}
@@ -126,17 +130,17 @@ const WeekView: React.FC = () => {
                                     {weekEvents
                                         .filter(
                                             (event) =>
-                                                new Date(
-                                                    event.date,
-                                                ).toDateString() ===
-                                                date.toDateString(),
+                                                event.year ===
+                                                    date.getFullYear() &&
+                                                event.month ===
+                                                    date.getMonth() &&
+                                                event.day === date.getDate(),
                                         )
                                         .map((event) => (
                                             <EventSection
                                                 key={event.id}
                                                 eventDetails={event}
                                                 onClick={() => {}}
-                                                size="small"
                                             />
                                         ))}
                                 </div>

@@ -5,8 +5,7 @@ import { CalendarEvent } from "../../../models/CalendarEvent";
 const EventSection: FC<{
     eventDetails: CalendarEvent;
     onClick: (calendarEvent: CalendarEvent) => void;
-    size: "small" | "medium" | "large";
-}> = ({ eventDetails, onClick, size }) => {
+}> = ({ eventDetails, onClick }) => {
     function buildBackground(
         eventDetails: CalendarEvent,
     ): import("csstype").Property.Background<string | number> | undefined {
@@ -37,12 +36,9 @@ const EventSection: FC<{
     }
 
     function formatTime(
-        startTime: string | undefined,
+        hours: number,
+        minutes: number,
     ): import("react").ReactNode {
-        if (!startTime) return "All Day";
-        const date = new Date(startTime);
-        const hours = date.getHours();
-        const minutes = date.getMinutes();
         const ampm = hours >= 12 ? "PM" : "AM";
         const formattedHours = hours % 12 || 12;
         const formattedMinutes = minutes.toString().padStart(2, "0");
@@ -66,25 +62,13 @@ const EventSection: FC<{
             onTouchStart={() => onClick(eventDetails)}
             onClick={() => onClick(eventDetails)}
         >
-            <div
-                className="event-section-time"
-                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
-            >
-                {formatTime(eventDetails.startTime)} -{" "}
-                {formatTime(eventDetails.endTime)} |{" "}
+            <div className="event-section-time">
+                {formatTime(eventDetails.startHour, eventDetails.startMinute)} -{" "}
+                {formatTime(eventDetails.endHour, eventDetails.endMinute)} |{" "}
                 {formatNames(eventDetails.familyMembers)}
             </div>
-            {size === "medium" && <hr />}
-            <div
-                className="event-section-title"
-                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
-            >
-                {eventDetails.title}
-            </div>
-            <div
-                className="event-section-description"
-                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
-            >
+            <div className="event-section-title">{eventDetails.title}</div>
+            <div className="event-section-description">
                 {eventDetails.notes}
             </div>
         </div>

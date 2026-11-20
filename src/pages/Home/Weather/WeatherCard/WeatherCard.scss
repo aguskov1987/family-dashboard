@@ -12,7 +12,7 @@
 
 .weather-temp {
     line-height: 1;
-    font-weight: 600;
+    font-weight: 300;
     color: #ffd369;
 }
 
@@ -22,7 +22,7 @@
     flex-direction: column;
     gap: 8px;
     color: #cfd3da;
-    padding-left: 25px;
+    padding-left: 20px;
 }
 
 .weather-forecast-row {
@@ -32,6 +32,6 @@
 }
 
 .weather-hour {
-    padding-top: 30px;
+    padding-top: 5px;
     color: #ffd369;
 }

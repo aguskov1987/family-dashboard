@@ -14,7 +14,7 @@ const WeatherCard: FC<{
                 <WeatherIcon data={weather} hour={hour} size={size} />
                 <div
                     className="weather-temp"
-                    style={{ fontSize: size === "small" ? "1.5rem" : "3.5rem" }}
+                    style={{ fontSize: size === "small" ? "1.3rem" : "3rem" }}
                 >
                     {weather.currentTemp !== null
                         ? `${Math.round(weather.currentTemp)}°C`
@@ -24,7 +24,7 @@ const WeatherCard: FC<{
 
             <div
                 className="weather-details"
-                style={{ fontSize: size === "small" ? "0.8rem" : "1.2rem" }}
+                style={{ fontSize: size === "small" ? "0.8rem" : "1rem" }}
             >
                 <span>
                     Precipitation:{" "}
@@ -54,7 +54,7 @@ const WeatherCard: FC<{
             <div
                 className="weather-hour"
                 style={{
-                    fontSize: size === "small" ? "1.6rem" : "2.2rem",
+                    fontSize: size === "small" ? "1rem" : "1.5rem",
                     paddingLeft: size === "small" ? "0.8rem" : "1rem",
                 }}
             >

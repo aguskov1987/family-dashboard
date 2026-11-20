@@ -6,7 +6,7 @@ const WeatherIcon: FC<{
     hour: number;
     size: "small" | "large";
 }> = ({ data, hour, size }) => {
-    const svgSize = size === "small" ? 65 : 130;
+    const svgSize = size === "small" ? 50 : 90;
 
     const clearDaySvg = "/WeatherSvgs/clear-day.svg";
     const clearNightSvg = "/WeatherSvgs/clear-night.svg";

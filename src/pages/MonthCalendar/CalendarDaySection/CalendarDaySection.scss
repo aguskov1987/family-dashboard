@@ -1,4 +1,4 @@
-$cell-size: 120px;
+$cell-size: 100%;
 $corner-radius: 10px;
 $gap: 10px;
 $padding: 10px;
@@ -19,8 +19,8 @@ $padding: 10px;
 }
 
 .day-cell span {
-    font-weight: 600;
-    font-size: medium;
+    font-weight: 400;
+    font-size: small;
 }
 
 .event-indicators {

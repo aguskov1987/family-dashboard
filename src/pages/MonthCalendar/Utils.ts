@@ -16,24 +16,32 @@ export function buildMonthCells(
     month: number,
     events: CalendarEvent[],
 ): CalendarCell[] {
-    const firstOfMonth = new Date(year, month, 1);
-    const firstWeekday = firstOfMonth.getDay();
-    const gridStartDate = new Date(year, month, 1 - firstWeekday);
+    const firstWeekday = new Date(year, month, 1).getDay();
 
     return Array.from({ length: 42 }, (_, index) => {
-        const date = new Date(gridStartDate);
-        date.setDate(gridStartDate.getDate() + index);
+        // Construct each date in local time
+        const date = new Date(year, month, 1 - firstWeekday + index);
+
+        // Calendar date in YYYY-MM-DD format
+        const dateKey = [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0"),
+        ].join("-");
 
         return {
             date,
             inActiveMonth: date.getMonth() === month,
             events: events.filter((event) => {
-                const eventDate = new Date(event.date);
-                return (
-                    eventDate.getFullYear() === date.getFullYear() &&
-                    eventDate.getMonth() === date.getMonth() &&
-                    eventDate.getDate() === date.getDate()
-                );
+                // Extract the calendar date without timezone conversion
+                const eventDateKey =
+                    event.year +
+                    "-" +
+                    String(event.month + 1).padStart(2, "0") +
+                    "-" +
+                    String(event.day).padStart(2, "0");
+
+                return eventDateKey === dateKey;
             }),
         };
     });

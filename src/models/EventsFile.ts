@@ -1,7 +1,6 @@
 import { CalendarEvent } from "./CalendarEvent";
 
-export interface YearEventsFile {
-    year: number;
+export interface EventsFile {
     events: CalendarEvent[];
     updatedAt: string; // ISO string
 }

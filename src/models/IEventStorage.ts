@@ -1,20 +1,20 @@
 import { CalendarEvent } from "./CalendarEvent";
-import { YearEventsFile } from "./EventsFile";
+import { EventsFile } from "./EventsFile";
 
 export interface EventStorage {
-    loadYearEvents(year: number): Promise<YearEventsFile>;
-    saveYearEvents(data: YearEventsFile): Promise<void>;
+    loadEvents(): Promise<EventsFile>;
+    saveEvents(data: EventsFile): Promise<void>;
+
+    getEventById(id: string): Promise<CalendarEvent | undefined>;
     getEventsForMonth(year: number, month: number): Promise<CalendarEvent[]>;
-    getEventsForDate(date: string): Promise<CalendarEvent[]>;
+    getEventsForDate(date: Date): Promise<CalendarEvent[]>;
     getEventsForDateRange(
-        startDate: string,
-        endDate: string,
+        startDate: Date,
+        endDate: Date,
     ): Promise<CalendarEvent[]>;
-    getEventById(year: number, id: string): Promise<CalendarEvent | undefined>;
+    getEventsInGroup(groupId: string): Promise<CalendarEvent[]>;
+
     upsertEvent(event: CalendarEvent): Promise<CalendarEvent>;
-    deleteEvent(
-        year: number,
-        id: string,
-        deleteRepeats: boolean,
-    ): Promise<boolean>;
+    upsertEventGroup(eventRepeats: CalendarEvent[]): Promise<void>;
+    deleteEvent(id: string): Promise<boolean>;
 }

@@ -27,7 +27,7 @@ const CalendarDaySection: FC<{
                                     d.familyMembers[0]?.color) ||
                                 "gray",
                             color: "black",
-                            fontSize: "0.8em",
+                            fontSize: "0.5em",
                         }}
                     >
                         {d.familyMembers &&

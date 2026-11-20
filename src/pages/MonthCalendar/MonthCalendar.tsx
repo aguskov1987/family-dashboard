@@ -29,6 +29,9 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
     const [selectedDay, setSelectedDay] = useState<Date | null>(null);
     const [dayEvents, setDayEvents] = useState<CalendarEvent[]>([]); // This will hold events for the selected day
     const [editedEvent, setEditedEvent] = useState<CalendarEvent | null>(null); // This will hold the event being created or edited
+    const [otherEventsInGroup, setOtherEventsInGroup] = useState<
+        CalendarEvent[]
+    >([]); // This will hold the repeats for the event being created or edited
 
     const animCalendarToLeft = useRef<Animation | null>(null);
     const animCalendarToLeftMore = useRef<Animation | null>(null);
@@ -61,12 +64,10 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
             if (!selectedDay) {
                 return;
             } else {
-                storage
-                    .getEventsForDate(selectedDay.toISOString())
-                    .then((events) => {
-                        if (ignore) return;
-                        setDayEvents(events);
-                    });
+                storage.getEventsForDate(selectedDay).then((events) => {
+                    if (ignore) return;
+                    setDayEvents(events);
+                });
             }
         });
 
@@ -74,6 +75,27 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
             ignore = true;
         };
     }, [year, month, selectedDay]);
+
+    useEffect(() => {
+        let ignore = false;
+        if (!editedEvent || !editedEvent.groupId) {
+            setOtherEventsInGroup([]);
+            return;
+        }
+
+        getStorage().then((storage) => {
+            storage
+                .getEventsInGroup(editedEvent?.groupId ?? "")
+                .then((events) => {
+                    if (ignore) return;
+                    setOtherEventsInGroup(events);
+                });
+        });
+
+        return () => {
+            ignore = true;
+        };
+    }, [editedEvent]);
 
     useEffect(() => {
         if (animCalendarToLeft.current === null) {
@@ -163,7 +185,6 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
     useEffect(() => {
         getStorage().then((storage) => {
             storage.getEventsForMonth(year, month).then((events) => {
-                // console.log("Loaded events for month:", events);
                 setCells(buildMonthCells(year, month, events));
             });
         });
@@ -205,16 +226,19 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
             id: "",
             type: "event",
             title: "",
-            date: selectedDay ? selectedDay.toISOString() : "",
-            startTime: selectedDay ? selectedDay.toISOString() : "",
-            endTime: selectedDay ? selectedDay.toISOString() : "",
-            allDay: false,
+            year: selectedDay ? selectedDay.getFullYear() : year,
+            month: selectedDay ? selectedDay.getMonth() : month,
+            day: selectedDay ? selectedDay.getDate() : 1,
+            startHour: 8,
+            startMinute: 0,
+            endHour: 9,
+            endMinute: 0,
             familyMembers: [],
             notes: "",
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             state: "future",
-            repeats: [],
+            groupId: "",
         };
         setEditedEvent(newEvent);
     };
@@ -266,6 +290,14 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                 });
             });
         }
+
+        //refresh the event from storage to get the latest data
+        getStorage().then((storage) => {
+            storage.getEventsForMonth(year, month).then((events) => {
+                // console.log("Loaded events for month:", events);
+                setCells(buildMonthCells(year, month, events));
+            });
+        });
     };
 
     // handle "CANCEL NEW EVENT" button click - animate back to event list
@@ -283,7 +315,11 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
         });
     };
 
-    const handleValueChange = (field: keyof CalendarEvent, value: string) => {
+    const handleValueChange = (
+        field: keyof CalendarEvent,
+        value: string | FamilyMember[],
+        updateGroup: boolean,
+    ) => {
         setEditedEvent((prev) =>
             prev
                 ? {
@@ -292,9 +328,30 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                   }
                 : prev,
         );
+        if (updateGroup) {
+            const updatedEvents = otherEventsInGroup.map((event) => ({
+                ...event,
+                [field]: value,
+            }));
+            setOtherEventsInGroup(updatedEvents);
+        }
     };
 
-    async function handleSaveEvent(): Promise<void> {
+    const updateRepeatDates = (dates: string[]) => {
+        let updatedRepeats: CalendarEvent[] = [];
+        dates.map((date) => {
+            const event = {
+                ...editedEvent,
+                year: new Date(date).getFullYear(),
+                month: new Date(date).getMonth(),
+                day: new Date(date).getDate(),
+            } as CalendarEvent;
+            updatedRepeats.push(event);
+        });
+        setOtherEventsInGroup(updatedRepeats);
+    };
+
+    async function handleSaveEvent(updateGroup: boolean): Promise<void> {
         await Haptics.impact({ style: ImpactStyle.Medium });
 
         // validate event data
@@ -308,15 +365,11 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
             });
             return;
         }
-        if (!editedEvent.startTime || !editedEvent.endTime) {
-            presentAlert({
-                header: "Validation Error",
-                message: "Start and end time are required",
-                buttons: ["OK"],
-            });
-            return;
-        }
-        if (new Date(editedEvent.startTime) > new Date(editedEvent.endTime)) {
+        if (
+            editedEvent.startHour > editedEvent.endHour ||
+            (editedEvent.startHour === editedEvent.endHour &&
+                editedEvent.startMinute >= editedEvent.endMinute)
+        ) {
             presentAlert({
                 header: "Validation Error",
                 message: "Start time cannot be after end time",
@@ -336,48 +389,83 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
         }
 
         // save event to storage
-        getStorage().then((storage) => {
-            storage.upsertEvent(editedEvent).then(() => {
-                // refresh events list
-                if (selectedDay) {
-                    storage
-                        .getEventsForDate(selectedDay.toISOString())
-                        .then((events) => {
+        if (!updateGroup) {
+            if (!editedEvent.id) {
+                editedEvent.id = crypto.randomUUID();
+            }
+
+            getStorage().then((storage) => {
+                storage.upsertEvent(editedEvent).then(() => {
+                    // refresh events list
+                    if (selectedDay) {
+                        storage.getEventsForDate(selectedDay).then((events) => {
                             setDayEvents(events);
                             cancelNewEventHandler(); // go back to event list view
                         });
-                } else {
-                    cancelNewEventHandler(); // go back to event list view
-                }
+                    } else {
+                        cancelNewEventHandler(); // go back to event list view
+                    }
+                });
             });
-        });
+        } else {
+            // * if updating a group, ensure the editedEvent is included in the eventRepeats
+            let editedEventInRepeats = otherEventsInGroup.find(
+                (event) =>
+                    event.year === editedEvent?.year &&
+                    event.month === editedEvent?.month &&
+                    event.day === editedEvent?.day,
+            );
+
+            if (!editedEventInRepeats && editedEvent) {
+                setOtherEventsInGroup((prev) => [...prev, editedEvent]);
+            }
+
+            // * Assign a groupId to all events in the group if they don't have one
+            const groupId = editedEvent?.groupId || crypto.randomUUID();
+            const otherEventsInGroupWithGroupId = otherEventsInGroup.map(
+                (event) => ({
+                    ...event,
+                    groupId: groupId,
+                }),
+            );
+
+            getStorage().then((storage) => {
+                storage
+                    .upsertEventGroup(otherEventsInGroupWithGroupId)
+                    .then(() => {
+                        // refresh events list
+                        if (selectedDay) {
+                            storage
+                                .getEventsForDate(selectedDay)
+                                .then((events) => {
+                                    setDayEvents(events);
+                                    cancelNewEventHandler(); // go back to event list view
+                                });
+                        } else {
+                            cancelNewEventHandler(); // go back to event list view
+                        }
+                    });
+            });
+        }
     }
 
-    async function deleteEventHandler(deleteRepeats: boolean): Promise<void> {
+    async function deleteEventHandler(deleteGroup: boolean): Promise<void> {
         await Haptics.impact({ style: ImpactStyle.Medium });
 
         if (!editedEvent) return;
 
         getStorage().then((storage) => {
-            storage
-                .deleteEvent(
-                    new Date(editedEvent.date).getFullYear(),
-                    editedEvent.id,
-                    deleteRepeats,
-                )
-                .then(() => {
-                    // refresh events list
-                    if (selectedDay) {
-                        storage
-                            .getEventsForDate(selectedDay.toISOString())
-                            .then((events) => {
-                                setDayEvents(events);
-                                cancelNewEventHandler(); // go back to event list view
-                            });
-                    } else {
+            storage.deleteEvent(editedEvent.id).then(() => {
+                // refresh events list
+                if (selectedDay) {
+                    storage.getEventsForDate(selectedDay).then((events) => {
+                        setDayEvents(events);
                         cancelNewEventHandler(); // go back to event list view
-                    }
-                });
+                    });
+                } else {
+                    cancelNewEventHandler(); // go back to event list view
+                }
+            });
         });
     }
 
@@ -407,12 +495,14 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                 <div className="month-calendar-container">
                     <div className="month-calendar-header">
                         <IonButton
+                            size="small"
                             color="warning"
                             onClick={() => (window.location.href = "/home")}
                         >
                             <IonIcon slot="icon-only" md={homeOutline} />
                         </IonButton>
                         <IonButton
+                            size="small"
                             color="light"
                             onClick={goToPreviousMonth}
                             disabled={pageState !== PageState.MONTH_VIEW}
@@ -426,6 +516,7 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                             })}
                         </div>
                         <IonButton
+                            size="small"
                             color="light"
                             onClick={goToNextMonth}
                             disabled={pageState !== PageState.MONTH_VIEW}
@@ -438,6 +529,7 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                 </div>
 
                 <DayEventsPanel
+                    selectedDay={selectedDay}
                     events={dayEvents}
                     onNewEvent={createEventClickHandler}
                     onEditEvent={editEventClickHandler}
@@ -447,17 +539,9 @@ const MonthCalendar: FC<MonthCalendarProps> = ({ year, month }) => {
                 <EventDetailsPanel
                     editedEvent={editedEvent}
                     familyMembers={familyMembers}
+                    otherEventsInGroup={otherEventsInGroup}
                     onValueChange={handleValueChange}
-                    onFamilyMembersChange={(members) =>
-                        setEditedEvent((prev) =>
-                            prev ? { ...prev, familyMembers: members } : prev,
-                        )
-                    }
-                    onRepeatsChange={(dates) =>
-                        setEditedEvent((prev) =>
-                            prev ? { ...prev, repeats: dates } : prev,
-                        )
-                    }
+                    onRepeatsChange={updateRepeatDates}
                     onSave={handleSaveEvent}
                     onCancel={cancelNewEventHandler}
                     onDelete={deleteEventHandler}
